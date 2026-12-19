@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VeriLens AI — Image Authenticity & Verification Portal</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for crisp UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+    tailwind.config = {
+        theme: {
+        extend: {
+            fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            },
+            animation: {
+            'fade-in': 'fadeIn 0.35s ease-out',
+            'slide-up': 'slideUp 0.35s ease-out',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            },
+            keyframes: {
+            fadeIn: {
+                '0%': { opacity: '0' },
+                '100%': { opacity: '1' },
+            },
+            slideUp: {
+                '0%': { opacity: '0', transform: 'translateY(16px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+            }
+        }
+        }
+    };
+    </script>
+    <style>
+
+
+
+        /* Shared background helper */
+.dashboard-bg {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* 1. Auth Portal Background */
+.bg-auth {
+    background-image:
+        linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.55)),
+        url('./download.jpg');
+}
+
+/* 2. User Dashboard Background */
+.bg-user-dashboard {
+    background-image:
+        linear-gradient(rgba(248, 250, 252, 0.86), rgba(248, 250, 252, 0.90)),
+        url('./images.jpg');
+}
+
+/* 3. Admin Dashboard Background */
+.bg-admin-dashboard {
+    background-image:
+        linear-gradient(rgba(241, 245, 249, 0.88), rgba(241, 245, 249, 0.92)),
+        url('./images(1).jpg');
+}
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f8fafc;
+        color: #0f172a;
+        background-image: url(./merlinlightpainting-abstract-6047465_1920.jpg);
+        
+    }
+    /* Custom subtle grid background for auth portal */
+    .bg-grid-pattern {
+        background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+        background-size: 24px 24px;
+        
+    }
+    /* Scanning laser effect during image analysis */
+    @keyframes scanLine {
+        0% { top: 0%; }
+        50% { top: 96%; }
+        100% { top: 0%; }
+    }
+    .scanner-beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, transparent, #3b82f6, #60a5fa, #3b82f6, transparent);
+        box-shadow: 0 0 15px 4px rgba(59, 130, 246, 0.65);
+        animation: scanLine 1.6s ease-in-out infinite;
+    }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- ===================================================================== -->
+    <!-- SIMULATED OTP / SYSTEM NOTIFICATION TOAST (NO alert() USED)           -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. AUTHENTICATION PORTAL (USER LOGIN/REGISTER + ADMIN LOGIN)          -->
+    <!-- ===================================================================== -->
+    <div id="auth-view" class="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-grid-pattern">
+    <!-- Brand Header -->
+    <div class="text-center mb-6 animate-fade-in">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-200 mb-3">
+        <i class="fa-solid fa-shield-halved text-2xl"></i>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">VeriLens AI</h1>
+        <p class="text-sm text-slate-500 mt-1">Camera Authenticity &amp; Deepfake Image Verification Platform</p>
+    </div>
+
+    <!-- Main Auth Card -->
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 overflow-hidden animate-slide-up">
+        
+        <!-- Portal Switcher Tabs: User Portal vs Admin Portal -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1.5 m-4 rounded-2xl">
+        <button id="tab-user-portal" onclick="switchPortal('user')" class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user"></i>
+            <span>User Portal</span>
+        </button>
+        <button id="tab-admin-portal" onclick="switchPortal('admin')" class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-shield"></i>
+            <span>Admin Portal</span>
+        </button>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- USER PORTAL SECTION (LOGIN, REGISTER & OTP VERIFICATION)        -->
+        <!-- =============================================================== -->
+        <div id="user-portal-container" class="px-6 pb-8 pt-2">
+        
+        <!-- Sub-Toggle: User Login vs New User Register -->
+        <div id="user-auth-mode-switch" class="flex border-b border-slate-200 mb-6">
+            <button id="btn-mode-login" onclick="switchUserAuthMode('login')" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 transition-colors">
+            User Login
+            </button>
+            <button id="btn-mode-register" onclick="switchUserAuthMode('register')" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">
+            New User Register
+            </button>
+        </div>
+
+        <!-- USER LOGIN FORM -->
+        <form id="user-login-form" onsubmit="handleUserLoginSubmit(event)" class="space-y-4">
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-800 flex items-center justify-between">
+            <div>
+                <span class="font-semibold">Demo User:</span> user@example.com / password123
+            </div>
+            <button type="button" onclick="fillDemoUser()" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                Auto-fill
+            </button>
+            </div>
+
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-envelope"></i>
+                </span>
+                <input id="login-email" type="email" required placeholder="you@example.com" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-lock"></i>
+                </span>
+                <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 mt-2">
+            <span>Continue &amp; Generate OTP</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+        </form>
+
+        <!-- NEW USER REGISTER FORM -->
+        <form id="user-register-form" onsubmit="handleUserRegisterSubmit(event)" class="space-y-4 hidden">
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Full Name</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-user"></i>
+                </span>
+                <input id="reg-name" type="text" required placeholder="John Doe" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-envelope"></i>
+                </span>
+                <input id="reg-email" type="email" required placeholder="john@example.com" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Create Password</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-key"></i>
+                </span>
+                <input id="reg-password" type="password" required minlength="4" placeholder="Create a password" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2 mt-2">
+            <span>Register &amp; Generate OTP</span>
+            <i class="fa-solid fa-user-plus text-xs"></i>
+            </button>
+        </form>
+
+        <!-- OTP VERIFICATION STEP (SHARED FOR LOGIN & NEW REGISTRATION) -->
+        <div id="otp-verification-step" class="hidden space-y-5 animate-fade-in">
+            <div class="text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 text-amber-600 mb-3">
+                <i class="fa-solid fa-mobile-screen-button text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Two-Step OTP Verification</h3>
+            <p id="otp-subtitle" class="text-xs text-slate-500 mt-1">We generated a 6-digit One-Time Password for your account.</p>
+            </div>
+
+            <!-- Visual OTP Banner so user can always see & copy the generated OTP easily -->
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Simulated SMS / Email OTP</p>
+                <p id="displayed-otp-code" class="text-2xl font-extrabold tracking-[0.25em] text-amber-900 mt-0.5">------</p>
+            </div>
+            <button type="button" onclick="autoFillOtp()" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                Fill OTP
+            </button>
+            </div>
+
+            <form onsubmit="handleVerifyOtpSubmit(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5 text-center">Enter 6-Digit OTP</label>
+                <input id="otp-input" type="text" maxlength="6" pattern="\d{6}" required placeholder="000000" class="w-full py-3.5 px-4 text-center text-2xl font-bold tracking-[0.4em] rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition" />
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>Verify OTP &amp; Access Dashboard</span>
+            </button>
+            </form>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+            <button type="button" onclick="cancelOtpStep()" class="text-slate-500 hover:text-slate-800 font-medium">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </button>
+            <button type="button" onclick="resendOtp()" class="text-indigo-600 hover:text-indigo-800 font-semibold">
+                <i class="fa-solid fa-rotate-right mr-1"></i> Resend OTP
+            </button>
+            </div>
+        </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- ADMIN PORTAL SECTION (USERNAME & PASSWORD LOGIN)                -->
+        <!-- =============================================================== -->
+        <div id="admin-portal-container" class="px-6 pb-8 pt-2 hidden">
+        <div class="mb-5">
+            <h2 class="text-lg font-bold text-slate-900">Administrator Sign In</h2>
+            <p class="text-xs text-slate-500">Access system audit logs, user accounts, and verification analytics.</p>
+        </div>
+
+        <form onsubmit="handleAdminLoginSubmit(event)" class="space-y-4">
+            <div class="bg-slate-100 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 flex items-center justify-between">
+            <div>
+                <span class="font-semibold">Admin Credentials:</span> admin / admin123
+            </div>
+            <button type="button" onclick="fillDemoAdmin()" class="px-2.5 py-1 bg-slate-800 text-white rounded-lg font-medium hover:bg-slate-900 transition">
+                Auto-fill
+            </button>
+            </div>
+
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Admin Username</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-user-tie"></i>
+                </span>
+                <input id="admin-username" type="text" required placeholder="admin" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-slate-800 focus:ring-2 focus:ring-slate-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Admin Password</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i class="fa-solid fa-shield-keyhole fa-lock"></i>
+                </span>
+                <input id="admin-password" type="password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-slate-800 focus:ring-2 focus:ring-slate-200 outline-none text-sm transition" />
+            </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 mt-2">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Login to Admin Dashboard</span>
+            </button>
+        </form>
+        </div>
+    </div>
+
+    <p class="text-xs text-slate-400 mt-6 text-center">
+        &copy; 2026 VeriLens AI Forensic Systems. All actions are audited.
+    </p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. USER DASHBOARD (CAMERA/MEDIA PERMISSION + UPLOAD + VERIFICATION)   -->
+    <!-- ===================================================================== -->
+    <div id="user-dashboard-view" class="hidden min-h-screen flex flex-col bg-slate-50">
+    <!-- Top User Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+            <span class="font-bold text-slate-900 tracking-tight">VeriLens AI</span>
+            <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">User Workspace</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-4">
+            <div class="text-right hidden sm:block">
+            <p id="header-user-name" class="text-sm font-semibold text-slate-900 leading-tight">User Name</p>
+            <p id="header-user-email" class="text-xs text-slate-500">user@example.com</p>
+            </div>
+            <button onclick="logoutUser()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm transition flex items-center gap-2 border border-rose-200/70">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span>Logout</span>
+            </button>
+        </div>
+        </div>
+    </header>
+
+    <!-- Main User Dashboard Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+        <!-- Welcome & Media Permission Control Card -->
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Image Authenticity Scanner</h1>
+            <p class="text-sm text-slate-500 mt-1">Upload a camera photograph or digital image to detect whether it is an original camera capture or AI-generated.</p>
+        </div>
+
+        <!-- Permission Status Pill & Toggle -->
+        <div class="flex flex-wrap items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div class="flex items-center gap-2.5">
+            <span id="perm-status-icon" class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                <i class="fa-solid fa-camera"></i>
+            </span>
+            <div>
+                <p class="text-xs font-bold text-slate-800">Camera &amp; Photo Permission</p>
+                <p id="perm-status-text" class="text-[11px] font-medium text-amber-600">Permission Required</p>
+            </div>
+            </div>
+            <button id="btn-toggle-permission" onclick="openPermissionModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">
+            Grant Access
+                </button>
+        </div>
+        </div>
+
+        <!-- Two-Column Workspace: Upload Area & Verification Verdict -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Upload Zone & Quick Test Samples (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-6">
+            <div>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up text-indigo-600"></i>
+            <span>1. Select or Capture Photo</span>
+                </h2>
+                <span class="text-xs text-slate-400">JPG, PNG, WEBP supported</span>
+            </div>
+
+            <!-- Hidden File Inputs (Gallery & Camera Capture) -->
+            <input id="file-input-gallery" type="file" accept="image/*" class="hidden" onchange="handleImageFileSelected(event, 'gallery')" />
+            <input id="file-input-camera" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageFileSelected(event, 'camera')" />
+
+            <!-- Dropzone / Upload Box -->
+            <div id="upload-dropzone" onclick="triggerUploadFlow('gallery')" class="relative border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-8 text-center cursor-pointer transition-all group">
+                <div class="w-14 h-14 rounded-2xl bg-white shadow-sm border border-slate-200 text-indigo-600 flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition-transform">
+            <i class="fa-solid fa-image text-2xl"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-800">Click to upload photo from device</p>
+                <p class="text-xs text-slate-500 mt-1">or drag and drop your image file right here</p>
+
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-3" onclick="event.stopPropagation()">
+                <button type="button" onclick="triggerUploadFlow('gallery')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Browse Gallery</span>
+                </button>
+                <button type="button" onclick="triggerUploadFlow('camera')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>Take Camera Photo</span>
+                </button>
+                </div>
+            </div>
+
+            <!-- Instant Sample Test Buttons -->
+            <div class="mt-5 pt-5 border-t border-slate-100">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Quick Test Samples (Instant Demo)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" onclick="loadSampleImage('camera')" class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 text-left transition flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-camera-retro"></i>
+                    </div>
+                    <div>
+                    <p class="text-xs font-bold text-slate-800">Load Sample Camera Photo</p>
+                    <p class="text-[11px] text-slate-500">Unmodified DSLR/Phone EXIF</p>
+                    </div>
+                </button>
+                <button type="button" onclick="loadSampleImage('ai')" class="p-3 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 text-left transition flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div>
+                    <p class="text-xs font-bold text-slate-800">Load Sample AI Image</p>
+                    <p class="text-[11px] text-slate-500">Synthetic Diffusion Tensor</p>
+                    </div>
+                </button>
+                </div>
+            </div>
+            </div>
+            <!-- Verify Action Button -->
+            <div class="pt-2">
+            <button id="btn-verify-image" onclick="verifyUploadedImage()" disabled class="w-full py-4 px-6 rounded-2xl bg-indigo-600 disabled:bg-slate-200 disabled:text-slate-400 hover:bg-indigo-700 text-white font-bold text-sm shadow-md disabled:shadow-none transition flex items-center justify-center gap-2.5">
+                <i class="fa-solid fa-magnifying-glass-chart text-base"></i>
+                <span>Verify Image Authenticity</span>
+            </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Image Preview & Verification Verdict Banner (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-5">
+            <div>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-microscope text-indigo-600"></i>
+                <span>2. Inspection &amp; Result</span>
+                </h2>
+                <button id="btn-clear-image" onclick="clearSelectedImage()" class="hidden text-xs text-slate-400 hover:text-rose-600 font-medium">
+                Clear
+                </button>
+            </div>
+
+            <!-- Image Preview Container -->
+            <div class="relative w-full h-60 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
+                <div id="preview-empty-state" class="text-center p-6">
+                <i class="fa-regular fa-file-image text-3xl text-slate-300 mb-2"></i>
+                <p class="text-xs font-medium text-slate-400">No image loaded yet</p>
+                </div>
+                <img id="image-preview-el" src="" alt="Uploaded Preview" class="hidden w-full h-full object-cover" />
+                <!-- Animated Scan Beam -->
+                <div id="scanner-overlay" class="hidden inset-0 absolute bg-indigo-950/30 backdrop-blur-[1px] flex items-center justify-center">
+                <div class="scanner-beam"></div>
+                <span class="px-3 py-1.5 rounded-full bg-slate-900/90 text-white text-xs font-semibold tracking-wide shadow-lg">
+                    Analyzing EXIF &amp; Pixel Noise...
+                </span>
+                </div>
+            </div>
+
+            <!-- Metadata Summary Box -->
+            <div id="metadata-box" class="hidden mt-4 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 text-xs space-y-1.5">
+                <div class="flex justify-between">
+                <span class="text-slate-500">File Name:</span>
+                <span id="meta-filename" class="font-semibold text-slate-800 truncate max-w-[190px]">photo.jpg</span>
+                </div>
+                <div class="flex justify-between">
+                <span class="text-slate-500">Source Type:</span>
+                <span id="meta-source" class="font-semibold text-slate-800">Camera / File</span>
+                </div>
+                <div class="flex justify-between">
+                <span class="text-slate-500">EXIF / Sensor Signature:</span>
+                <span id="meta-exif" class="font-semibold text-slate-800">Pending Scan</span>
+                </div>
+            </div>
+            </div>
+
+            <!-- HIGH-CONTRAST VERIFICATION RESULT BANNER -->
+            <div id="verification-result-card" class="hidden rounded-2xl p-5 border-2 transition-all animate-slide-up">
+            <div class="flex items-start gap-3.5">
+                <div id="result-icon-wrapper" class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl">
+                <i id="result-icon" class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="flex-1">
+                <p id="result-badge-label" class="text-[11px] font-bold uppercase tracking-wider mb-0.5">Verification Complete</p>
+                <!-- Exact required messages -->
+                <h3 id="result-verdict-message" class="text-lg font-extrabold leading-snug">It's a original image</h3>
+                <p id="result-explanation" class="text-xs mt-1.5 opacity-90">Hardware camera sensor metadata intact with zero synthetic diffusion artifacts.</p>
+                </div>
+            </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- User's Recent Scans History -->
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
+            <span>Your Verification History</span>
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4">Timestamp</th>
+                <th class="py-3 px-4">Image Name</th>
+                <th class="py-3 px-4">Verification Result</th>
+                </tr>
+            </thead>
+            <tbody id="user-personal-history-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+            </tbody>
+            </table>
+        </div>
+        </div>
+    </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CAMERA & PHOTO PERMISSION MODAL                                       -->
+    <!-- ===================================================================== -->
+    <div id="permission-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-slide-up">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+        <i class="fa-solid fa-camera-viewfinder fa-camera"></i>
+        </div>
+        <h3 class="text-xl font-bold text-center text-slate-900">Camera &amp; Photo Library Access</h3>
+        <p class="text-sm text-slate-500 text-center mt-2 leading-relaxed">
+        VeriLens AI requests permission to access your <strong class="text-slate-700">Camera</strong> and <strong class="text-slate-700">Photo Gallery</strong> to inspect EXIF metadata and verify image authenticity.
+        </p>
+
+        <div class="mt-6 grid grid-cols-2 gap-3">
+        <button type="button" onclick="handlePermissionDecision(false)" class="py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+            Deny
+        </button>
+        <button type="button" onclick="handlePermissionDecision(true)" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-200 transition">
+            Allow Permission
+        </button>
+        </div>
+    </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. ADMIN DASHBOARD (NAVBAR: HOME, SEARCH, HISTORY + LOGOUT)           -->
+    <!-- ===================================================================== -->
+    <div id="admin-dashboard-view" class="hidden min-h-screen flex flex-col bg-slate-50">
+    <!-- Admin Top Navigation Bar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="h-16 flex items-center justify-between">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-500 text-white flex items-center justify-center">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div>
+                <span class="font-bold tracking-tight text-base">VeriLens Admin</span>
+                <span class="hidden md:inline-block ml-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-indigo-300 border border-slate-700">Control Center</span>
+            </div>
+            </div>
+
+            <!-- Center Nav Links: Home, Search, History -->
+            <nav class="flex items-center gap-1 sm:gap-2 bg-slate-800/90 p-1 rounded-xl">
+            <button id="admin-nav-home" onclick="switchAdminTab('home')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </button>
+            <button id="admin-nav-search" onclick="switchAdminTab('search')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>Search</span>
+            </button>
+            <button id="admin-nav-history" onclick="switchAdminTab('history')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>History</span>
+            </button>
+            </nav>
+
+            <!-- Logout Button -->
+            <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-right-from-bracket"></i>
+        <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+        </div>
+    </header>
+
+    <!-- Admin Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+
+        <!-- =============================================================== -->
+        <!-- ADMIN TAB 1: HOME (STATS & OVERVIEW)                            -->
+        <!-- =============================================================== -->
+        <section id="admin-section-home" class="space-y-6 animate-fade-in">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">System Overview</h1>
+            <p class="text-sm text-slate-500">Real-time summary of registered users and image verification verdicts.</p>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Users</span>
+                <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i class="fa-solid fa-users"></i>
+                </span>
+            </div>
+            <p id="stat-total-users" class="text-3xl font-extrabold text-slate-900 mt-3">0</p>
+            <p class="text-xs text-slate-500 mt-1">Registered accounts</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Images Verified</span>
+                <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <i class="fa-solid fa-images"></i>
+                </span>
+            </div>
+            <p id="stat-total-scans" class="text-3xl font-extrabold text-slate-900 mt-3">0</p>
+            <p class="text-xs text-slate-500 mt-1">Total forensic checks</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Original Images</span>
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i class="fa-solid fa-circle-check"></i>
+                </span>
+            </div>
+            <p id="stat-original-count" class="text-3xl font-extrabold text-emerald-600 mt-3">0</p>
+            <p class="text-xs text-slate-500 mt-1">"It's a original image"</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">AI Generated</span>
+                <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i class="fa-solid fa-robot"></i>
+                </span>
+            </div>
+            <p id="stat-ai-count" class="text-3xl font-extrabold text-amber-600 mt-3">0</p>
+            <p class="text-xs text-slate-500 mt-1">"it's a Ai generated image"</p>
+            </div>
+        </div>
+
+        <!-- Recent Activity Feed Preview -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Latest User Activity</h2>
+            <button onclick="switchAdminTab('history')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                View Full History <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th class="py-3 px-4">Time</th>
+                    <th class="py-3 px-4">User</th>
+                    <th class="py-3 px-4">Action / File</th>
+                    <th class="py-3 px-4">Status / Verdict</th>
+                </tr>
+                </thead>
+                <tbody id="admin-home-recent-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+                </tbody>
+            </table>
+            </div>
+        </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ADMIN TAB 2: SEARCH (LIVE SEARCH ACROSS USERS & VERIFICATIONS)  -->
+        <!-- =============================================================== -->
+        <section id="admin-section-search" class="hidden space-y-6 animate-fade-in">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Search Users &amp; Verification Records</h1>
+            <p class="text-sm text-slate-500">Filter by user name, email address, image file name, or AI verdict.</p>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-4">
+            <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input id="admin-search-input" type="text" oninput="renderAdminSearch()" placeholder="Search by user name, email, or image filename..." class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm" />
+            </div>
+            <select id="admin-search-filter" onchange="renderAdminSearch()" class="px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:border-indigo-500 outline-none">
+            <option value="ALL">All Records</option>
+            <option value="ORIGINAL">Original Images Only</option>
+            <option value="AI">AI Generated Only</option>
+            <option value="LOGIN">Login / Registration Events</option>
+            </select>
+        </div>
+
+        <!-- Search Results Table -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Matching Results</h2>
+            <span id="admin-search-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 matches</span>
+            </div>
+            <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th class="py-3 px-4">Timestamp</th>
+                    <th class="py-3 px-4">User Name</th>
+                    <th class="py-3 px-4">Email</th>
+                    <th class="py-3 px-4">Activity / Image</th>
+                    <th class="py-3 px-4">Result / Verdict</th>
+                </tr>
+                </thead>
+                <tbody id="admin-search-results-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+                </tbody>
+            </table>
+            </div>
+        </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ADMIN TAB 3: HISTORY (ALL USERS ACCOUNT & ALL USERS ACTIVITY)   -->
+        <!-- =============================================================== -->
+        <section id="admin-section-history" class="hidden space-y-8 animate-fade-in">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Complete Audit History</h1>
+            <p class="text-sm text-slate-500">Full directory of all user accounts and chronological log of all user activity.</p>
+        </div>
+
+        <!-- TABLE 1: ALL USERS ACCOUNT -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-address-book text-indigo-600"></i>
+                <span>All Users Account</span>
+            </h2>
+            <span id="history-users-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">0 Accounts</span>
+            </div>
+            <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th class="py-3 px-4">User Name</th>
+                    <th class="py-3 px-4">Email Address</th>
+                    <th class="py-3 px-4">Registered Date</th>
+                    <th class="py-3 px-4">Total Scans</th>
+                    <th class="py-3 px-4">Account Status</th>
+                </tr>
+                </thead>
+                <tbody id="admin-all-users-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+        <!-- TABLE 2: ALL USERS ACTIVITY -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-emerald-600"></i>
+                <span>All Users Activity</span>
+            </h2>
+            <span id="history-activity-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">0 Events</span>
+            </div>
+            <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th class="py-3 px-4">Timestamp</th>
+                    <th class="py-3 px-4">User Name</th>
+                    <th class="py-3 px-4">Email</th>
+                    <th class="py-3 px-4">Action / Image Name</th>
+                    <th class="py-3 px-4">Verification Verdict</th>
+                </tr>
+                </thead>
+                <tbody id="admin-all-activity-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+                </tbody>
+            </table>
+            </div>
+        </div>
+        </section>
+
+    </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION JAVASCRIPT LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+    // =========================================================================
+    // 1. STATE & PERSISTENT DATA STORE
+    // =========================================================================
+    const STORAGE_KEY_USERS = 'verilens_users_v1';
+    const STORAGE_KEY_ACTIVITIES = 'verilens_activities_v1';
+
+    // Default seeded accounts so Admin & User portals feel rich immediately
+    const defaultUsers = [
+        {
+        id: 'u-101',
+        name: 'Aarav Sharma',
+        email: 'user@example.com',
+        password: 'password123',
+        registeredAt: '2026-12-01 09:30 AM',
+        status: 'Active'
+        },
+        {
+        id: 'u-102',
+        name: 'Priya Nair',
+        email: 'priya.nair@studio.in',
+        password: 'password123',
+        registeredAt: '2026-12-02 02:15 PM',
+        status: 'Active'
+        },
+        {
+        id: 'u-103',
+        name: 'Rohan Verma',
+        email: 'rohan.v@media.org',
+        password: 'password123',
+        registeredAt: '2026-12-03 10:05 AM',
+        status: 'Active'
+        }
+    ];
+
+    const defaultActivities = [
+        {
+        id: 'act-1',
+        timestamp: '2026-12-03 04:50 PM',
+        userName: 'Priya Nair',
+        userEmail: 'priya.nair@studio.in',
+        type: 'SCAN',
+        detail: 'midjourney_concept_art_v6.png',
+        verdict: "it's a Ai generated image",
+        isAi: true
+        },
+        {
+        id: 'act-2',
+        timestamp: '2026-12-03 03:20 PM',
+        userName: 'Aarav Sharma',
+        userEmail: 'user@example.com',
+        type: 'SCAN',
+        detail: 'IMG_20261203_151822_CAMERA.jpg',
+        verdict: "It's a original image",
+        isAi: false
+        },
+        {
+        id: 'act-3',
+        timestamp: '2026-12-03 10:06 AM',
+        userName: 'Rohan Verma',
+        userEmail: 'rohan.v@media.org',
+        type: 'AUTH',
+        detail: 'New User Registered & OTP Verified',
+        verdict: 'Account Verified',
+        isAi: null
+        }
+    ];
+
+    let users = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS)) || defaultUsers;
+    let activities = JSON.parse(localStorage.getItem(STORAGE_KEY_ACTIVITIES)) || defaultActivities;
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+        localStorage.setItem(STORAGE_KEY_ACTIVITIES, JSON.stringify(activities));
+    }
+
+    // Active Session Variables
+    let pendingAuthUser = null;      // Holds user object awaiting OTP verification
+    let pendingAuthAction = 'LOGIN'; // 'LOGIN' or 'REGISTER'
+    let generatedOtp = null;
+    let currentUser = null;          // Logged-in User object
+    let mediaPermissionGranted = false;
+    let pendingUploadMode = null;    // 'gallery' or 'camera'
+    let currentImageState = null;    // { name, dataUrl, sourceType, forceVerdict }
+
+    // =========================================================================
+    // 2. TOAST NOTIFICATION SYSTEM (REPLACES alert())
+    // =========================================================================
+    function showToast(title, message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        
+        const styles = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-400'
+        };
+        const icons = {
+        info: 'fa-circle-info',
+        success: 'fa-circle-check',
+        warning: 'fa-key',
+        error: 'fa-triangle-exclamation'
+        };
+
+        toast.className = `pointer-events-auto rounded-2xl p-4 shadow-xl border ${styles[type] || styles.info} flex items-start gap-3 animate-slide-up transition-all`;
+        toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} mt-0.5 text-base"></i>
+        <div class="flex-1 text-xs">
+            <p class="font-bold text-sm">${title}</p>
+            <p class="opacity-90 mt-0.5 leading-relaxed">${message}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100 text-xs">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        `;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+        if (toast.parentElement) {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }
+        }, 6500);
+    }
+
+    function getFormattedTimestamp() {
+        const now = new Date();
+        return now.toLocaleDateString('en-CA') + ' ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // =========================================================================
+    // 3. PORTAL SWITCHING & USER AUTHENTICATION (LOGIN, REGISTER, OTP)
+    // =========================================================================
+    function switchPortal(portal) {
+        const userTab = document.getElementById('tab-user-portal');
+        const adminTab = document.getElementById('tab-admin-portal');
+        const userContainer = document.getElementById('user-portal-container');
+        const adminContainer = document.getElementById('admin-portal-container');
+
+        if (portal === 'user') {
+        userTab.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-2';
+        adminTab.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+        userContainer.classList.remove('hidden');
+        adminContainer.classList.add('hidden');
+        } else {
+        adminTab.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-slate-900 shadow-sm flex items-center justify-center gap-2';
+        userTab.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+        adminContainer.classList.remove('hidden');
+        userContainer.classList.add('hidden');
+        }
+    }
+
+    function switchUserAuthMode(mode) {
+        const btnLogin = document.getElementById('btn-mode-login');
+        const btnRegister = document.getElementById('btn-mode-register');
+        const formLogin = document.getElementById('user-login-form');
+        const formRegister = document.getElementById('user-register-form');
+        const otpStep = document.getElementById('otp-verification-step');
+
+        otpStep.classList.add('hidden');
+
+        if (mode === 'login') {
+        btnLogin.className = 'flex-1 pb-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 transition-colors';
+        btnRegister.className = 'flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors';
+        formLogin.classList.remove('hidden');
+        formRegister.classList.add('hidden');
+        } else {
+        btnRegister.className = 'flex-1 pb-3 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-600 transition-colors';
+        btnLogin.className = 'flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors';
+        formRegister.classList.remove('hidden');
+        formLogin.classList.add('hidden');
+        }
+    }
+
+    function fillDemoUser() {
+        document.getElementById('login-email').value = 'user@example.com';
+        document.getElementById('login-password').value = 'password123';
+    }
+
+    function fillDemoAdmin() {
+        document.getElementById('admin-username').value = 'admin';
+        document.getElementById('admin-password').value = 'admin123';
+    }
+
+    // Handle User Login Form
+    function handleUserLoginSubmit(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        const password = document.getElementById('login-password').value;
+
+        const foundUser = users.find(u => u.email.toLowerCase() === email && u.password === password);
+        if (!foundUser) {
+        showToast('Invalid Credentials', 'No matching user found with that email and password. Please register first or use the demo user.', 'error');
+        return;
+        }
+
+        pendingAuthUser = foundUser;
+        pendingAuthAction = 'LOGIN';
+        triggerOtpStep();
+    }
+
+    // Handle New User Registration Form
+    function handleUserRegisterSubmit(e) {
+        e.preventDefault();
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim().toLowerCase();
+        const password = document.getElementById('reg-password').value;
+
+        if (users.some(u => u.email.toLowerCase() === email)) {
+        showToast('Email Already Registered', 'An account with this email already exists. Please switch to User Login.', 'warning');
+        return;
+        }
+
+        const newUser = {
+        id: 'u-' + Date.now(),
+        name,
+        email,
+        password,
+        registeredAt: getFormattedTimestamp(),
+        status: 'Active'
+        };
+
+        users.push(newUser);
+        saveData();
+
+        pendingAuthUser = newUser;
+        pendingAuthAction = 'REGISTER';
+        triggerOtpStep();
+    }
+
+    // Generate 6-digit OTP for both New User Registration & User Login
+    function triggerOtpStep() {
+      generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+
+        document.getElementById('user-login-form').classList.add('hidden');
+        document.getElementById('user-register-form').classList.add('hidden');
+        document.getElementById('user-auth-mode-switch').classList.add('hidden');
+        document.getElementById('otp-verification-step').classList.remove('hidden');
+
+        document.getElementById('otp-subtitle').textContent = `Sent to ${pendingAuthUser.email} (${pendingAuthAction === 'REGISTER' ? 'New Registration' : 'Login Verification'})`;
+        document.getElementById('displayed-otp-code').textContent = generatedOtp;
+        document.getElementById('otp-input').value = '';
+
+        showToast('OTP Generated', `Your 6-digit verification code is ${generatedOtp}`, 'warning');
+    }
+
+    function resendOtp() {
+      generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+        document.getElementById('displayed-otp-code').textContent = generatedOtp;
+        showToast('New OTP Sent', `Your refreshed 6-digit verification code is ${generatedOtp}`, 'warning');
+    }
+
+    function autoFillOtp() {
+        if (generatedOtp) {
+        document.getElementById('otp-input').value = generatedOtp;
+        }
+    }
+
+    function cancelOtpStep() {
+        document.getElementById('otp-verification-step').classList.add('hidden');
+        document.getElementById('user-auth-mode-switch').classList.remove('hidden');
+        switchUserAuthMode(pendingAuthAction === 'REGISTER' ? 'register' : 'login');
+    }
+
+    function handleVerifyOtpSubmit(e) {
+        e.preventDefault();
+        const enteredOtp = document.getElementById('otp-input').value.trim();
+
+        if (enteredOtp !== generatedOtp) {
+        showToast('Incorrect OTP', 'The 6-digit code you entered does not match. Please check and try again.', 'error');
+        return;
+        }
+
+      // OTP Verified -> Log user in & record activity
+        currentUser = pendingAuthUser;
+        activities.unshift({
+        id: 'act-' + Date.now(),
+        timestamp: getFormattedTimestamp(),
+        userName: currentUser.name,
+        userEmail: currentUser.email,
+        type: 'AUTH',
+        detail: pendingAuthAction === 'REGISTER' ? 'New Account Created & OTP Verified' : 'User Logged In via OTP',
+        verdict: 'Verified Session',
+        isAi: null
+        });
+        saveData();
+
+        showToast('OTP Verified!', `Welcome, ${currentUser.name}! Redirecting to your dashboard...`, 'success');
+        openUserDashboard();
+    }
+
+    // =========================================================================
+    // 4. USER DASHBOARD, PERMISSIONS & IMAGE VERIFICATION
+    // =========================================================================
+    function openUserDashboard() {
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.add('hidden');
+        document.getElementById('user-dashboard-view').classList.remove('hidden');
+
+        document.getElementById('header-user-name').textContent = currentUser.name;
+        document.getElementById('header-user-email').textContent = currentUser.email;
+
+      // Reset permission & image workspace on fresh login
+        mediaPermissionGranted = false;
+        updatePermissionUI();
+        clearSelectedImage();
+        renderUserPersonalHistory();
+    }
+
+    function logoutUser() {
+        currentUser = null;
+        pendingAuthUser = null;
+        generatedOtp = null;
+
+        document.getElementById('user-dashboard-view').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        document.getElementById('user-auth-mode-switch').classList.remove('hidden');
+        switchPortal('user');
+        switchUserAuthMode('login');
+        document.getElementById('login-password').value = '';
+
+        showToast('Logged Out', 'You have been securely logged out and returned to the login page.', 'info');
+    }
+
+    // Permission Handling
+    function openPermissionModal() {
+        document.getElementById('permission-modal').classList.remove('hidden');
+    }
+
+    function handlePermissionDecision(allowed) {
+        document.getElementById('permission-modal').classList.add('hidden');
+        mediaPermissionGranted = allowed;
+        updatePermissionUI();
+
+        if (allowed) {
+        showToast('Permission Granted', 'Camera and Photo Gallery access enabled.', 'success');
+        if (pendingUploadMode === 'gallery') {
+            document.getElementById('file-input-gallery').click();
+        } else if (pendingUploadMode === 'camera') {
+            document.getElementById('file-input-camera').click();
+        }
+        pendingUploadMode = null;
+        } else {
+        pendingUploadMode = null;
+        showToast('Permission Denied', 'You must allow Camera/Photo permission before uploading an image.', 'error');
+        }
+    }
+
+    function updatePermissionUI() {
+        const icon = document.getElementById('perm-status-icon');
+        const text = document.getElementById('perm-status-text');
+        const btn = document.getElementById('btn-toggle-permission');
+
+        if (mediaPermissionGranted) {
+        icon.className = 'w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center';
+        icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+        text.className = 'text-[11px] font-semibold text-emerald-600';
+        text.textContent = 'Access Allowed';
+        btn.textContent = 'Granted';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-default';
+        } else {
+        icon.className = 'w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center';
+        icon.innerHTML = '<i class="fa-solid fa-camera"></i>';
+        text.className = 'text-[11px] font-medium text-amber-600';
+        text.textContent = 'Permission Required';
+        btn.textContent = 'Grant Access';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm';
+        }
+    }
+
+    function triggerUploadFlow(mode) {
+        if (!mediaPermissionGranted) {
+        pendingUploadMode = mode;
+        openPermissionModal();
+        return;
+        }
+        if (mode === 'camera') {
+        document.getElementById('file-input-camera').click();
+        } else {
+        document.getElementById('file-input-gallery').click();
+        }
+    }
+
+    // Drag & Drop support on dropzone
+    const dropzone = document.getElementById('upload-dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+    });
+    dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+    });
+    dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        if (!mediaPermissionGranted) {
+        openPermissionModal();
+        return;
+        }
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+        processUploadedFile(file, 'gallery');
+        }
+    });
+
+    function handleImageFileSelected(event, sourceType) {
+        const file = event.target.files[0];
+        if (!file) return;
+        processUploadedFile(file, sourceType);
+        event.target.value = '';
+    }
+
+    function processUploadedFile(file, sourceType) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+        // Heuristic: Determine if file looks like AI-generated vs Unmodified Camera photo
+        // Checks filename keywords or camera capture source
+        const lowerName = file.name.toLowerCase();
+        const aiKeywords = ['ai', 'midjourney', 'dalle', 'dall-e', 'stable', 'diffusion', 'generated', 'synth', 'gemini', 'gpt', 'fake', 'render', 'art', 'edited', 'modified', 'photoshop'];
+        const isAiDetected = sourceType === 'camera'
+            ? false
+            : aiKeywords.some(kw => lowerName.includes(kw));
+        setLoadedImage({
+            name: file.name,
+            dataUrl: e.target.result,
+            sourceType: sourceType === 'camera' ? 'Direct Camera Capture' : 'Device Photo Upload',
+            isAi: isAiDetected
+        });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // Quick Sample Loader (Generates crisp SVG data URLs so zero external image URLs can fail)
+    function loadSampleImage(sampleType) {
+        if (!mediaPermissionGranted) {
+        mediaPermissionGranted = true;
+        updatePermissionUI();
+        showToast('Permission Auto-Enabled', 'Camera & Photo access enabled for sample inspection.', 'info');
+        }
+
+        if (sampleType === 'camera') {
+        const cameraSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+            <defs>
+                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+                </linearGradient>
+            </defs>
+            <rect width="800" height="500" fill="url(#sky)"/>
+            <circle cx="630" cy="110" r="48" fill="#fef08a"/>
+            <polygon points="0,380 220,190 430,380" fill="#1e293b"/>
+            <polygon points="270,380 510,160 780,380" fill="#334155"/>
+            <rect y="370" width="800" height="130" fill="#15803d"/>
+            <rect x="24" y="24" width="310" height="44" rx="10" fill="rgba(15,23,42,0.75)"/>
+            <text x="40" y="51" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="bold">RAW CAMERA • f/1.8 • ISO 100</text>
+            </svg>
+        `)}`;
+
+        setLoadedImage({
+            name: 'IMG_20261203_174012_CAMERA_RAW.jpg',
+            dataUrl: cameraSvg,
+            sourceType: 'Hardware Camera Sensor (Unmodified)',
+            isAi: false
+        });
+        } else {
+        const aiSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+            <defs>
+                <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4f46e5"/>
+                <stop offset="50%" stop-color="#ec4899"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+            </defs>
+            <rect width="800" height="500" fill="url(#neon)"/>
+            <circle cx="400" cy="250" r="145" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="18"/>
+            <polygon points="400,125 510,320 290,320" fill="rgba(255,255,255,0.28)"/>
+            <rect x="24" y="24" width="340" height="44" rx="10" fill="rgba(15,23,42,0.8)"/>
+            <text x="40" y="51" fill="#fbbf24" font-family="sans-serif" font-size="16" font-weight="bold">DIFFUSION TENSOR • NO CAMERA EXIF</text>
+            </svg>
+        `)}`;
+
+        setLoadedImage({
+            name: 'ai_generated_cyber_portrait_v4.png',
+            dataUrl: aiSvg,
+            sourceType: 'Synthetic Image File',
+            isAi: true
+        });
+        }
+    }
+
+    function setLoadedImage(imageObj) {
+        currentImageState = imageObj;
+
+        document.getElementById('preview-empty-state').classList.add('hidden');
+        const imgEl = document.getElementById('image-preview-el');
+        imgEl.src = imageObj.dataUrl;
+        imgEl.classList.remove('hidden');
+
+        document.getElementById('btn-clear-image').classList.remove('hidden');
+        document.getElementById('metadata-box').classList.remove('hidden');
+        document.getElementById('meta-filename').textContent = imageObj.name;
+        document.getElementById('meta-source').textContent = imageObj.sourceType;
+        document.getElementById('meta-exif').textContent = 'Ready to scan';
+
+        document.getElementById('verification-result-card').classList.add('hidden');
+        document.getElementById('btn-verify-image').disabled = false;
+    }
+
+    function clearSelectedImage() {
+        currentImageState = null;
+        document.getElementById('preview-empty-state').classList.remove('hidden');
+        const imgEl = document.getElementById('image-preview-el');
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+
+        document.getElementById('btn-clear-image').classList.add('hidden');
+        document.getElementById('metadata-box').classList.add('hidden');
+        document.getElementById('verification-result-card').classList.add('hidden');
+        document.getElementById('scanner-overlay').classList.add('hidden');
+        document.getElementById('btn-verify-image').disabled = true;
+    }
+
+    // Run Image Verification & Display Required Message
+    function verifyUploadedImage() {
+        if (!currentImageState) return;
+
+        const verifyBtn = document.getElementById('btn-verify-image');
+        const scannerOverlay = document.getElementById('scanner-overlay');
+        const resultCard = document.getElementById('verification-result-card');
+
+        verifyBtn.disabled = true;
+        resultCard.classList.add('hidden');
+        scannerOverlay.classList.remove('hidden');
+
+        setTimeout(() => {
+        scannerOverlay.classList.add('hidden');
+        verifyBtn.disabled = false;
+
+        const isAi = currentImageState.isAi;
+        // Exact required messages from user prompt
+        const exactVerdictMessage = isAi
+            ? "it's a Ai generated image"
+            : "It's a original image";
+
+        const iconWrapper = document.getElementById('result-icon-wrapper');
+        const iconEl = document.getElementById('result-icon');
+        const badgeLabel = document.getElementById('result-badge-label');
+        const verdictHeading = document.getElementById('result-verdict-message');
+        const explanationEl = document.getElementById('result-explanation');
+        const metaExif = document.getElementById('meta-exif');
+
+        if (!isAi) {
+            resultCard.className = 'rounded-2xl p-5 border-2 border-emerald-500 bg-emerald-50 text-emerald-950 transition-all animate-slide-up';
+            iconWrapper.className = 'w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xl';
+            iconEl.className = 'fa-solid fa-circle-check';
+            badgeLabel.className = 'text-[11px] font-bold uppercase tracking-wider text-emerald-700 mb-0.5';
+            badgeLabel.textContent = 'AUTHENTIC CAMERA CAPTURE';
+            verdictHeading.textContent = exactVerdictMessage;
+            explanationEl.textContent = 'Verified unmodified camera sensor capture with valid optical EXIF signature.';
+            metaExif.textContent = 'Authentic Camera EXIF (Unmodified)';
+            metaExif.className = 'font-semibold text-emerald-700';
+        } else {
+            resultCard.className = 'rounded-2xl p-5 border-2 border-amber-500 bg-amber-50 text-amber-950 transition-all animate-slide-up';
+            iconWrapper.className = 'w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 text-xl';
+            iconEl.className = 'fa-solid fa-triangle-exclamation';
+            badgeLabel.className = 'text-[11px] font-bold uppercase tracking-wider text-amber-700 mb-0.5';
+            badgeLabel.textContent = 'SYNTHETIC / AI ARTIFACTS DETECTED';
+            verdictHeading.textContent = exactVerdictMessage;
+            explanationEl.textContent = 'Missing hardware camera EXIF; detected generative diffusion patterns or post-processing modification.';
+            metaExif.textContent = 'Synthetic / Modified Signature';
+            metaExif.className = 'font-semibold text-amber-700';
+        }
+
+        resultCard.classList.remove('hidden');
+
+        // Record verification in global audit log so Admin Dashboard updates immediately
+        activities.unshift({
+            id: 'act-' + Date.now(),
+            timestamp: getFormattedTimestamp(),
+            userName: currentUser.name,
+            userEmail: currentUser.email,
+            type: 'SCAN',
+            detail: currentImageState.name,
+            verdict: exactVerdictMessage,
+            isAi: isAi
+        });
+        saveData();
+        renderUserPersonalHistory();
+
+        showToast('Verification Complete', exactVerdictMessage, isAi ? 'warning' : 'success');
+        }, 1300);
+    }
+
+    function renderUserPersonalHistory() {
+        if (!currentUser) return;
+        const tbody = document.getElementById('user-personal-history-body');
+        const userScans = activities.filter(a => a.userEmail.toLowerCase() === currentUser.email.toLowerCase() && a.type === 'SCAN');
+
+        if (userScans.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+            <td colspan="3" class="py-6 text-center text-xs text-slate-400">No images verified yet. Upload or load a sample photo above to get started.</td>
+            </tr>
+        `;
+        return;
+        }
+
+        tbody.innerHTML = userScans.map(item => `
+        <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${item.timestamp}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-800">${escapeHtml(item.detail)}</td>
+            <td class="py-3.5 px-4">
+            ${renderVerdictBadge(item)}
+            </td>
+        </tr>
+        `).join('');
+    }
+
+    // =========================================================================
+    // 5. ADMIN PORTAL & DASHBOARD (HOME, SEARCH, HISTORY)
+    // =========================================================================
+    function handleAdminLoginSubmit(e) {
+        e.preventDefault();
+        const username = document.getElementById('admin-username').value.trim();
+        const password = document.getElementById('admin-password').value;
+
+        if (username === 'admin' && password === 'admin123') {
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('user-dashboard-view').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.remove('hidden');
+
+        switchAdminTab('home');
+        showToast('Admin Authenticated', 'Welcome to the VeriLens Control Center.', 'success');
+        } else {
+        showToast('Admin Login Failed', 'Invalid admin username or password. Use admin / admin123.', 'error');
+        }
+    }
+
+    function logoutAdmin() {
+        document.getElementById('admin-dashboard-view').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        switchPortal('admin');
+        document.getElementById('admin-password').value = '';
+        showToast('Admin Logged Out', 'Returned to login screen.', 'info');
+    }
+
+    function switchAdminTab(tab) {
+        const tabs = ['home', 'search', 'history'];
+        tabs.forEach(t => {
+        const navBtn = document.getElementById(`admin-nav-${t}`);
+        const section = document.getElementById(`admin-section-${t}`);
+        if (t === tab) {
+            navBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition flex items-center gap-2';
+            section.classList.remove('hidden');
+        } else {
+            navBtn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2';
+            section.classList.add('hidden');
+        }
+        });
+
+        if (tab === 'home') renderAdminHome();
+        if (tab === 'search') renderAdminSearch();
+        if (tab === 'history') renderAdminHistory();
+    }
+
+    function renderAdminHome() {
+        const scanEvents = activities.filter(a => a.type === 'SCAN');
+        const originalCount = scanEvents.filter(a => a.isAi === false).length;
+        const aiCount = scanEvents.filter(a => a.isAi === true).length;
+
+        document.getElementById('stat-total-users').textContent = users.length;
+        document.getElementById('stat-total-scans').textContent = scanEvents.length;
+        document.getElementById('stat-original-count').textContent = originalCount;
+        document.getElementById('stat-ai-count').textContent = aiCount;
+
+        const recentBody = document.getElementById('admin-home-recent-body');
+        recentBody.innerHTML = activities.slice(0, 6).map(act => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${act.timestamp}</td>
+            <td class="py-3.5 px-4">
+            <p class="font-semibold text-slate-800 text-xs sm:text-sm">${escapeHtml(act.userName)}</p>
+            <p class="text-[11px] text-slate-400">${escapeHtml(act.userEmail)}</p>
+            </td>
+            <td class="py-3.5 px-4 text-xs sm:text-sm text-slate-700 font-medium">${escapeHtml(act.detail)}</td>
+            <td class="py-3.5 px-4">${renderVerdictBadge(act)}</td>
+        </tr>
+        `).join('');
+    }
+
+    function renderAdminSearch() {
+        const query = document.getElementById('admin-search-input').value.trim().toLowerCase();
+        const filter = document.getElementById('admin-search-filter').value;
+
+        const filtered = activities.filter(act => {
+        const matchesQuery =
+            !query ||
+            act.userName.toLowerCase().includes(query) ||
+            act.userEmail.toLowerCase().includes(query) ||
+            act.detail.toLowerCase().includes(query) ||
+            act.verdict.toLowerCase().includes(query);
+
+        if (!matchesQuery) return false;
+
+        if (filter === 'ORIGINAL') return act.type === 'SCAN' && act.isAi === false;
+        if (filter === 'AI') return act.type === 'SCAN' && act.isAi === true;
+        if (filter === 'LOGIN') return act.type === 'AUTH';
+        return true;
+        });
+
+        document.getElementById('admin-search-count').textContent = `${filtered.length} match${filtered.length === 1 ? '' : 'es'}`;
+
+        const tbody = document.getElementById('admin-search-results-body');
+        if (filtered.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+            <td colspan="5" class="py-8 text-center text-sm text-slate-400">No matching user accounts or verification records found.</td>
+            </tr>
+        `;
+        return;
+        }
+
+        tbody.innerHTML = filtered.map(act => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${act.timestamp}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-800">${escapeHtml(act.userName)}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(act.userEmail)}</td>
+            <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHtml(act.detail)}</td>
+            <td class="py-3.5 px-4">${renderVerdictBadge(act)}</td>
+        </tr>
+        `).join('');
+    }
+
+    function renderAdminHistory() {
+      // 1. All Users Account Table
+        document.getElementById('history-users-badge').textContent = `${users.length} Account${users.length === 1 ? '' : 's'}`;
+        const usersBody = document.getElementById('admin-all-users-body');
+
+        usersBody.innerHTML = users.map(u => {
+        const userScanCount = activities.filter(a => a.userEmail.toLowerCase() === u.email.toLowerCase() && a.type === 'SCAN').length;
+        return `
+            <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(u.name)}</td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(u.email)}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(u.registeredAt)}</td>
+            <td class="py-3.5 px-4 font-bold text-indigo-600">${userScanCount}</td>
+            <td class="py-3.5 px-4">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                ${escapeHtml(u.status || 'Active')}
+                </span>
+            </td>
+            </tr>
+        `;
+        }).join('');
+
+      // 2. All Users Activity Table
+        document.getElementById('history-activity-badge').textContent = `${activities.length} Event${activities.length === 1 ? '' : 's'}`;
+        const activityBody = document.getElementById('admin-all-activity-body');
+
+        activityBody.innerHTML = activities.map(act => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${act.timestamp}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(act.userName)}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(act.userEmail)}</td>
+            <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHtml(act.detail)}</td>
+            <td class="py-3.5 px-4">${renderVerdictBadge(act)}</td>
+        </tr>
+        `).join('');
+    }
+
+    function renderVerdictBadge(item) {
+        if (item.type !== 'SCAN') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+            <i class="fa-solid fa-shield-check text-indigo-500"></i> ${escapeHtml(item.verdict)}
+        </span>`;
+        }
+        if (item.isAi === false) {
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <i class="fa-solid fa-circle-check"></i> ${escapeHtml(item.verdict)}
+        </span>`;
+        }
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+        <i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(item.verdict)}
+        </span>`;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    </script>
+</body>
+</html>
